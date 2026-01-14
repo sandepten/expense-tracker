@@ -3,6 +3,7 @@ import cors from "cors";
 import { config } from "./config.js";
 import { connectDB } from "./db.js";
 import authRoutes from "./routes/auth.routes.js";
+import expenseRoutes from "./routes/expense.routes.js";
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.get("/health", (_, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/expenses", expenseRoutes);
 
 connectDB().then(() => {
   app.listen(config.port, () => {
