@@ -67,4 +67,24 @@ export const expenseController = {
       next(error);
     }
   },
+
+  async exportCsv(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", "attachment; filename=expenses.csv");
+      res.setHeader("Transfer-Encoding", "chunked");
+
+      const stream = expenseService.getExportStream(req.user!.id);
+      stream.pipe(res);
+
+      stream.on("error", (err) => {
+        console.error("Stream error:", err);
+        if (!res.headersSent) {
+          res.status(500).json({ message: "Export failed" });
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
 };

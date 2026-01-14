@@ -1,4 +1,5 @@
 import { Expense } from "../models/expense.model.js";
+import { Readable } from "stream";
 
 interface CreateExpenseData {
   amount: number;
@@ -41,5 +42,32 @@ export const expenseService = {
     const expense = await Expense.findOneAndDelete({ _id: expenseId, userId });
     if (!expense) throw { status: 404, message: "Expense not found" };
     return expense;
+  },
+
+  getExportStream(userId: string): Readable {
+    const cursor = Expense.find({ userId }).sort({ date: -1 }).cursor();
+    let headerSent = false;
+
+    return new Readable({
+      objectMode: true,
+      async read() {
+        try {
+          if (!headerSent) {
+            this.push("Date,Category,Description,Amount\n");
+            headerSent = true;
+          }
+
+          const doc = await cursor.next();
+          if (doc) {
+            const line = `${doc.date.toISOString().split("T")[0]},${doc.category},"${doc.description.replace(/"/g, '""')}",${doc.amount}\n`;
+            this.push(line);
+          } else {
+            this.push(null);
+          }
+        } catch (err) {
+          this.destroy(err as Error);
+        }
+      },
+    });
   },
 };
